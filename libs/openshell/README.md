@@ -305,7 +305,7 @@ integration, file transfer, and policy-enforced behavior demos.
 
 | Layer | Version |
 |---|---|
-| Python | 3.12 – 3.14 (the OpenShell SDK requires 3.12+) |
+| Python | 3.12 – 3.15 (the OpenShell SDK requires 3.12+) |
 | `deepagents` | `>=0.7.25,<0.8.0` |
 | `openshell` (NVIDIA SDK + CLI) | `>=0.1.4,<0.2` — both ship from the same `openshell` package; verify with `openshell --version` |
 | `grpcio` | `>=1.78,<2`; OpenShell's wheel metadata currently declares `>=1.60`, but generated gRPC stubs require `>=1.78.0` at import time |
