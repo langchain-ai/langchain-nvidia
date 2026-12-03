@@ -12,19 +12,19 @@ NVIDIA_DIRS = [
 ]
 
 PYTHON_VERSIONS = {
-    "libs/ai-endpoints": ["3.10", "3.11", "3.12", "3.13"],
+    "libs/ai-endpoints": ["3.11", "3.12", "3.13", "3.15"],
     "libs/langgraph": ["3.11", "3.12", "3.13"],
-    "libs/openshell": ["3.12", "3.13"],
-    "libs/switchyard": ["3.12", "3.13"],
-    "libs/trt": ["3.10", "3.11"],
+    "libs/openshell": ["3.12", "3.13", "3.15"],
+    "libs/switchyard": ["3.12", "3.13", "3.15"],
+    "libs/trt": ["3.11", "3.15"],
 }
 
 LINT_PYTHON_VERSIONS = {
-    "libs/ai-endpoints": ["3.10", "3.13"],
+    "libs/ai-endpoints": ["3.11", "3.13", "3.15"],
     "libs/langgraph": ["3.11", "3.13"],
-    "libs/openshell": ["3.12", "3.13"],
-    "libs/switchyard": ["3.12", "3.13"],
-    "libs/trt": ["3.10", "3.11"],
+    "libs/openshell": ["3.12", "3.13", "3.15"],
+    "libs/switchyard": ["3.12", "3.13", "3.15"],
+    "libs/trt": ["3.11", "3.15"],
 }
 
 if __name__ == "__main__":
@@ -73,7 +73,7 @@ if __name__ == "__main__":
         {
             "working-directory": dir_,
             "python-versions": json.dumps(
-                PYTHON_VERSIONS.get(dir_, ["3.10", "3.11", "3.12", "3.13"])
+                PYTHON_VERSIONS.get(dir_, ["3.11", "3.12", "3.13"])
             ),
         }
         for dir_ in dirs_to_run["test"]
@@ -83,7 +83,7 @@ if __name__ == "__main__":
         {
             "working-directory": dir_,
             "python-versions": json.dumps(
-                LINT_PYTHON_VERSIONS.get(dir_, ["3.10", "3.13"])
+                LINT_PYTHON_VERSIONS.get(dir_, ["3.11", "3.13"])
             ),
         }
         for dir_ in (dirs_to_run["lint"] | dirs_to_run["test"])
