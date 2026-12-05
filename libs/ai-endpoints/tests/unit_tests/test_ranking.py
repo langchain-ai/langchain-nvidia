@@ -400,3 +400,39 @@ def test_mixed_text_and_image_payload(requests_mock: Mocker) -> None:
     # third: text-only
     assert passages[2]["text"] == "another text only"
     assert "image" not in passages[2]
+
+
+@pytest.mark.parametrize(
+    "model", ["nvidia/nemotron-3.5-rerank-1b", "nvidia/nemotron-3.5-rerank-8b"]
+)
+@pytest.mark.parametrize("func", ["compress_documents", "acompress_documents"])
+@pytest.mark.asyncio
+async def test_nemotron_3_5_rerank_uses_hosted_endpoint(
+    requests_mock: Mocker,
+    mock_http: MockHTTP,
+    model: str,
+    func: str,
+) -> None:
+    """Nemotron 3.5 rerankers must route to their own hosted endpoint (#420)."""
+    endpoint = f"https://ai.api.nvidia.com/v1/retrieval/{model}/reranking"
+    requests_mock.post(endpoint, json={"rankings": [{"index": 0, "logit": 4.2}]})
+    client = NVIDIARerank(api_key="BOGUS", model=model)
+    assert client._client.model is not None
+    assert client._client.model.model_type == "ranking-vlm"
+
+    documents = [Document(page_content="Nothing really.")]
+    if func == "acompress_documents":
+        response = await client.acompress_documents(
+            documents=documents, query="What is it?"
+        )
+        request_url = mock_http.history[-1].url
+        request_payload = mock_http.history[-1].kwargs["json"]
+    else:
+        response = client.compress_documents(documents=documents, query="What is it?")
+        assert requests_mock.last_request is not None
+        request_url = requests_mock.last_request.url
+        request_payload = requests_mock.last_request.json()
+
+    assert len(response) == 1
+    assert request_url == endpoint
+    assert request_payload["model"] == model
