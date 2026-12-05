@@ -1252,6 +1252,18 @@ RANKING_VLM_MODEL_TABLE = {
         client='NVIDIARerank',
         endpoint='https://ai.api.nvidia.com/v1/retrieval/nvidia/llama-nemotron-rerank-vl-1b-v2/reranking',
     ),
+    'nvidia/nemotron-3.5-rerank-1b': Model(
+        id='nvidia/nemotron-3.5-rerank-1b',
+        model_type='ranking-vlm',
+        client='NVIDIARerank',
+        endpoint='https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-rerank-1b/reranking',
+    ),
+    'nvidia/nemotron-3.5-rerank-8b': Model(
+        id='nvidia/nemotron-3.5-rerank-8b',
+        model_type='ranking-vlm',
+        client='NVIDIARerank',
+        endpoint='https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-rerank-8b/reranking',
+    ),
 }
 
 COMPLETION_MODEL_TABLE = {
