@@ -141,9 +141,8 @@ def convert_message_to_dict(message: BaseMessage) -> dict:
             # If function call only, content is None not empty string
             if message_dict["content"] == "":
                 message_dict["content"] = None
-        if "tool_calls" in message.additional_kwargs:
-            message_dict["tool_calls"] = message.additional_kwargs["tool_calls"]
-        elif message.tool_calls:
+        # Middleware may edit parsed calls while retaining the original raw calls.
+        if message.tool_calls or message.invalid_tool_calls:
             message_dict["tool_calls"] = [
                 {
                     "id": tool_call["id"],
@@ -154,7 +153,19 @@ def convert_message_to_dict(message: BaseMessage) -> dict:
                     },
                 }
                 for tool_call in message.tool_calls
+            ] + [
+                {
+                    "id": tool_call["id"],
+                    "type": "function",
+                    "function": {
+                        "name": tool_call["name"],
+                        "arguments": tool_call["args"],
+                    },
+                }
+                for tool_call in message.invalid_tool_calls
             ]
+        elif "tool_calls" in message.additional_kwargs:
+            message_dict["tool_calls"] = message.additional_kwargs["tool_calls"]
         if "tool_calls" in message_dict:
             # If tool calls only, content is None not empty string
             if message_dict["content"] == "":

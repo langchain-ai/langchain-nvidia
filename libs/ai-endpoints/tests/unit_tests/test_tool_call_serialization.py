@@ -61,15 +61,19 @@ def test_normalized_tool_calls(content: Any, count: int) -> None:
 
 @pytest.mark.parametrize("arguments", ['{ "path" : "README.md" }', "not-json"])
 def test_legacy_raw_tool_calls(arguments: str) -> None:
-    """Legacy calls, including unparseable arguments, retain their wire data."""
+    """Legacy calls, including malformed arguments, retain their wire data."""
     raw = [
         {
             "id": "call_legacy",
             "type": "function",
             "function": {"name": "read_file", "arguments": arguments},
+            "extra": "preserve-provider-data",
         }
     ]
-    message = AIMessage(content="", additional_kwargs={"tool_calls": raw})
+    message = AIMessage(content="")
+    # Supplying raw calls at construction would also populate the parsed fields.
+    message.additional_kwargs["tool_calls"] = raw
+    assert not message.tool_calls and not message.invalid_tool_calls
 
     assert convert_message_to_dict(message) == {
         "role": "assistant",
@@ -89,29 +93,87 @@ def test_legacy_function_call() -> None:
     }
 
 
-def test_raw_tool_calls_take_precedence() -> None:
-    """Keep existing raw precedence without duplicating or rewriting calls."""
+def test_edited_tool_call_in_followup_request(mock_http: MockHTTP) -> None:
+    """Send the human-edited arguments when the original raw call is retained."""
     raw = [
         {
-            "id": "call_raw",
+            "id": "call_1",
             "type": "function",
-            "function": {"name": "raw_name", "arguments": '{ "value" : 1 }'},
-            "extra": "preserve-provider-data",
+            "function": {"name": "read_file", "arguments": '{"path": "/"}'},
         }
     ]
-    message = AIMessage(
-        content="Working",
-        tool_calls=[{"id": "call_normalized", "name": "other", "args": {"value": 2}}],
-        additional_kwargs={"tool_calls": raw},
+    assistant = AIMessage(content="", additional_kwargs={"tool_calls": raw})
+    edited_args = {"path": "/tmp/x"}
+    assistant.tool_calls = [{**assistant.tool_calls[0], "args": edited_args}]
+    original = deepcopy(assistant.model_dump())
+    mock_http.requests.post(
+        "https://integrate.api.nvidia.com/v1/chat/completions",
+        json={"choices": [{"message": {"role": "assistant", "content": "Done"}}]},
     )
-    original = deepcopy(message.model_dump())
+    model = ChatNVIDIA(model="nvidia/nemotron-3.5-super-vl-120b-a12b", api_key="BOGUS")
 
-    assert convert_message_to_dict(message) == {
+    model.invoke(
+        [
+            HumanMessage(content="Read the file"),
+            assistant,
+            ToolMessage(content="File contents", tool_call_id="call_1"),
+        ]
+    )
+
+    assert mock_http.requests.last_request is not None
+    assert mock_http.requests.last_request.json()["messages"][1] == {
         "role": "assistant",
-        "content": "Working",
-        "tool_calls": raw,
+        "content": None,
+        "tool_calls": [
+            {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                    "name": "read_file",
+                    "arguments": json.dumps(edited_args),
+                },
+            }
+        ],
     }
-    assert message.model_dump() == original
+    assert assistant.model_dump() == original
+
+
+@pytest.mark.parametrize(
+    "tool_calls",
+    [[], [{"id": "call_valid", "name": "read_file", "args": {"path": "README.md"}}]],
+    ids=["invalid-only", "mixed"],
+)
+def test_invalid_tool_calls_take_precedence(tool_calls: list[ToolCall]) -> None:
+    args = '{"path":'
+    message = AIMessage(
+        content="",
+        tool_calls=tool_calls,
+        invalid_tool_calls=[
+            {"id": "call_invalid", "name": "read_file", "args": args, "error": None}
+        ],
+        additional_kwargs={
+            "tool_calls": [
+                {
+                    "id": "call_invalid",
+                    "type": "function",
+                    "function": {"name": "read_file", "arguments": '{"path": "/"}'},
+                }
+            ]
+        },
+    )
+
+    result = convert_message_to_dict(message)
+
+    assert result["content"] is None
+    assert [call["id"] for call in result["tool_calls"]] == [
+        *[call["id"] for call in tool_calls],
+        "call_invalid",
+    ]
+    assert result["tool_calls"][-1] == {
+        "id": "call_invalid",
+        "type": "function",
+        "function": {"name": "read_file", "arguments": args},
+    }
 
 
 @pytest.mark.parametrize("raw", [[], None])
