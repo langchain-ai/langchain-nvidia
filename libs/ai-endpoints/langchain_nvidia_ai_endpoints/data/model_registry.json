@@ -4763,8 +4763,8 @@
       },
       "provenance": {
         "hosted": {
-          "state": "unknown",
-          "url": null
+          "state": "current",
+          "url": "https://integrate.api.nvidia.com/v1/models"
         },
         "downloadable": {
           "state": "unknown",
@@ -4772,7 +4772,7 @@
         }
       },
       "stale": false,
-      "deployment_type": "unknown",
+      "deployment_type": "hosted",
       "capability_provenance": {
         "supports_tools": {
           "source": "legacy_static",
@@ -7183,6 +7183,49 @@
       }
     },
     {
+      "table": "EMBEDDING_MODEL_TABLE",
+      "id": "nvidia/nemotron-3.5-embed-1b",
+      "model": {
+        "id": "nvidia/nemotron-3.5-embed-1b",
+        "model_type": "embedding",
+        "client": "NVIDIAEmbeddings"
+      },
+      "served_names": [
+        "nvidia/nemotron-3.5-embed-1b"
+      ],
+      "capabilities": {
+        "supports_tools": "unknown",
+        "supports_structured_output": "unknown",
+        "supports_thinking": "unknown"
+      },
+      "provenance": {
+        "hosted": {
+          "state": "current",
+          "url": "https://integrate.api.nvidia.com/v1/models"
+        },
+        "downloadable": {
+          "state": "unknown",
+          "url": null
+        }
+      },
+      "stale": false,
+      "deployment_type": "hosted",
+      "capability_provenance": {
+        "supports_tools": {
+          "source": "unknown",
+          "url": null
+        },
+        "supports_structured_output": {
+          "source": "unknown",
+          "url": null
+        },
+        "supports_thinking": {
+          "source": "unknown",
+          "url": null
+        }
+      }
+    },
+    {
       "table": "RANKING_MODEL_TABLE",
       "id": "nv-rerank-qa-mistral-4b:1",
       "model": {
@@ -7425,8 +7468,8 @@
       },
       "provenance": {
         "hosted": {
-          "state": "unknown",
-          "url": null
+          "state": "current",
+          "url": "https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-rerank-1b/reranking"
         },
         "downloadable": {
           "state": "unknown",
@@ -7434,7 +7477,7 @@
         }
       },
       "stale": false,
-      "deployment_type": "unknown",
+      "deployment_type": "hosted",
       "capability_provenance": {
         "supports_tools": {
           "source": "unknown",

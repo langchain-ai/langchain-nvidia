@@ -74,7 +74,7 @@ their connector routing depends on the known hosted-model registry.
 Run the read-only Doctor preflight before sending prompts:
 
 ```bash
-python -m langchain_nvidia_ai_endpoints doctor --model nvidia/nemotron-3-super-120b-a12b --capability chat
+python -m langchain_nvidia_ai_endpoints doctor --model nvidia/nemotron-3.5-lightning-30b-a3b --capability chat
 # Self-hosted NIM; no API key unless your deployment requires one
 python -m langchain_nvidia_ai_endpoints doctor --base-url http://localhost:8000/v1 --model my-model --capability embeddings
 ```
@@ -96,7 +96,7 @@ It is never queried by default. If your team has approved, scoped read-only
 Manager consumer access, set `NIM_OSS_MANAGER_TOKEN` in the environment and opt in explicitly:
 
 ```bash
-python -m langchain_nvidia_ai_endpoints doctor --model nvidia/nemotron-3-super-120b-a12b --capability chat --manager-url https://your-manager-host
+python -m langchain_nvidia_ai_endpoints doctor --model nvidia/nemotron-3.5-lightning-30b-a3b --capability chat --manager-url https://your-manager-host
 ```
 
 Doctor requests the Manager's read-only `bcb-public-v1alpha1` compatibility
@@ -134,10 +134,16 @@ Use the following code to invoke the core chat interface.
 ## Core LC Chat Interface
 from langchain_nvidia_ai_endpoints import ChatNVIDIA
 
-llm = ChatNVIDIA(model="nvidia/nemotron-3-super-120b-a12b")
+llm = ChatNVIDIA(model="nvidia/nemotron-3.5-lightning-30b-a3b")
 result = llm.invoke("Write a ballad about LangChain.")
 print(result.content)
 ```
+
+You can also use `ChatNVIDIA()` without specifying a model. The hosted defaults
+are `nvidia/nemotron-3.5-lightning-30b-a3b` for chat,
+`nvidia/nemotron-3.5-embed-1b` for embeddings, and
+`nvidia/nemotron-3.5-rerank-1b` for reranking. Hosted availability can change;
+use an explicit model ID when your application needs a particular model.
 
 
 ## Use Stream, Batch, and Async
@@ -211,12 +217,12 @@ Use this section to learn about a few examples.
 
 ### Nemotron
 
-[Nemotron](https://www.nvidia.com/en-us/ai-data-science/foundation-models/nemotron/) is NVIDIA's open model family optimized for agentic AI. The models deliver strong reasoning and tool-calling performance with high throughput. `nvidia/nemotron-3-super-120b-a12b` is a recommended starting point: a powerful model with 12B active parameters and 120B parameters in total, with a 1M token context window, available on the NVIDIA API Catalog and as a self-hosted NIM.
+[Nemotron](https://www.nvidia.com/en-us/ai-data-science/foundation-models/nemotron/) is NVIDIA's open model family optimized for agentic AI. Start with `nvidia/nemotron-3.5-lightning-30b-a3b` for hosted chat. Hosted availability and downloadable NIM availability are separate; check the model's catalog page before choosing a self-hosted deployment.
 
 ```python
 from langchain_nvidia_ai_endpoints import ChatNVIDIA
 
-llm = ChatNVIDIA(model="nvidia/nemotron-3-super-120b-a12b")
+llm = ChatNVIDIA(model="nvidia/nemotron-3.5-lightning-30b-a3b")
 result = llm.invoke("Plan a three-step agentic workflow for competitive research.")
 print(result.content)
 ```
@@ -261,7 +267,7 @@ print(response.content_blocks)
 
 ### General Chat
 
-Models such as `nvidia/nemotron-3-super-120b-a12b` and `mistralai/mixtral-8x22b-instruct-v0.1`
+Models such as `nvidia/nemotron-3.5-lightning-30b-a3b`
 are good all-around models that you can use for any LangChain chat messages.
 
 The following example generates a simple chat response.
@@ -279,7 +285,7 @@ prompt = ChatPromptTemplate.from_messages(
 )
 chain = (
     prompt
-    | ChatNVIDIA(model="nvidia/nemotron-3-super-120b-a12b")
+    | ChatNVIDIA(model="nvidia/nemotron-3.5-lightning-30b-a3b")
     | StrOutputParser()
 )
 
@@ -418,7 +424,7 @@ The following example connects to an embeddings model.
 ```python
 from langchain_nvidia_ai_endpoints import NVIDIAEmbeddings
 
-embedder = NVIDIAEmbeddings(model="NV-Embed-QA")
+embedder = NVIDIAEmbeddings(model="nvidia/nemotron-3.5-embed-1b")
 embedder.embed_query("What's the temperature today?")
 embedder.embed_documents([
     "The temperature is 42 degrees.",
@@ -441,7 +447,7 @@ passages = [
     "Accelerated servers with H100 deliver the compute power—along with 3 terabytes per second (TB/s) of memory bandwidth per GPU and scalability with NVLink and NVSwitch™.",
 ]
 
-client = NVIDIARerank(model="nvidia/llama-3.2-nv-rerankqa-1b-v1")
+client = NVIDIARerank(model="nvidia/nemotron-3.5-rerank-1b")
 
 response = client.compress_documents(
   query=query,
