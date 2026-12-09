@@ -5,54 +5,49 @@ import pytest
 
 from langchain_nvidia_ai_endpoints import (
     ChatNVIDIA,
-    Model,
     NVIDIAEmbeddings,
     NVIDIARerank,
     register_model,
 )
+from langchain_nvidia_ai_endpoints._statics import MODEL_TABLE
+from tests.integration_tests.smoke_models import (
+    SMOKE_CHAT_MODEL,
+    SMOKE_EMBEDDING_MODEL,
+    SMOKE_RERANKING_MODEL,
+)
 
 
-#
-# if this test is failing it may be because the function uuids have changed.
-# you will have to find the new ones from https://api.nvcf.nvidia.com/v2/nvcf/functions
-#
+@pytest.mark.hosted_defaults
 @pytest.mark.parametrize(
     "client, id, endpoint",
     [
         (
             ChatNVIDIA,
-            "meta/llama-3.1-8b-instruct",
-            "https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/e62a4350-2218-4cf5-9262-112432d239f8",
+            SMOKE_CHAT_MODEL,
+            "https://integrate.api.nvidia.com/v1/chat/completions",
         ),
         (
             NVIDIAEmbeddings,
-            "nvidia/nv-embed-v1",
-            "https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/4c134d37-17f9-4fc6-9f84-1f3a8a03c52c",
+            SMOKE_EMBEDDING_MODEL,
+            "https://integrate.api.nvidia.com/v1/embeddings",
         ),
         (
             NVIDIARerank,
-            "nv-rerank-qa-mistral-4b:1",
-            "https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/0bf77f50-5c35-4488-8e7a-f49bb1974af6",
+            SMOKE_RERANKING_MODEL,
+            f"https://ai.api.nvidia.com/v1/retrieval/{SMOKE_RERANKING_MODEL}/reranking",
         ),
     ],
 )
 def test_registered_model_functional(
-    client: type, id: str, endpoint: str, contact_service: Any
+    client: type, id: str, endpoint: str, contact_service: Any, mode: dict
 ) -> None:
-    model = Model(id=id, endpoint=endpoint)
-    warnings.filterwarnings(
-        "ignore", r".*is already registered.*"
-    )  # intentionally overridding known models
-    warnings.filterwarnings(
-        "ignore", r".*Unable to determine validity of.*"
-    )  # we aren't passing client & type to Model()
-    register_model(model)
-    try:
-        contact_service(client(model=id))
-    except Exception as exc:
-        if "[404]" in str(exc) and "not found" in str(exc).lower():
-            pytest.xfail(
-                "Hosted NVCF function UUID is no longer available; refresh the "
-                "test endpoint or cover this path with a mocked contract test."
-            )
-        raise
+    if mode:
+        pytest.skip("Hosted endpoint registration does not apply to a custom NIM")
+    original = MODEL_TABLE[id]
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", r".*is already registered.*")
+        register_model(original.model_copy(update={"endpoint": endpoint}))
+        try:
+            contact_service(client(model=id, usage_telemetry_enabled=False))
+        finally:
+            MODEL_TABLE[id] = original

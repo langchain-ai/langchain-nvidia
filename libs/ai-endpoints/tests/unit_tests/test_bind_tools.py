@@ -24,6 +24,27 @@ def xxyyzz_func(a: int, b: int) -> int:
     return 42
 
 
+def test_no_argument_tool_schema(requests_mock: requests_mock.Mocker) -> None:
+    def no_arguments() -> str:
+        """Return a fixed value."""
+        return "ready"
+
+    endpoint = "https://integrate.api.nvidia.com/v1/chat/completions"
+    requests_mock.post(
+        endpoint,
+        json={"choices": [{"message": {"role": "assistant", "content": "Ready"}}]},
+    )
+    model = ChatNVIDIA(api_key="BOGUS", usage_telemetry_enabled=False)
+    model.bind_tools([no_arguments], tool_choice="any").invoke("Use the tool.")
+    assert requests_mock.last_request is not None
+    payload = requests_mock.last_request.json()
+    schema = payload["tools"][0]["function"]["parameters"]
+    assert schema["type"] == "object"
+    assert schema["properties"] == {}
+    assert schema.get("required", []) == []
+    assert payload["tool_choice"] == "required"
+
+
 class xxyyzz_cls(BaseModel):
     """xxyyzz two numbers"""
 
