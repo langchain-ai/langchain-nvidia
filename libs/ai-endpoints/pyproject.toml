@@ -46,6 +46,7 @@ optional = true
 [tool.poetry.group.test_integration.dependencies]
 requests-mock = "^1.11.0"
 pytest-rerunfailures = "^16.7"
+pytest-timeout = ">=2.4,<3"
 
 [tool.poetry.group.lint]
 optional = true
@@ -100,5 +101,6 @@ markers = [
   "asyncio: mark tests as requiring asyncio",
   "compile: mark placeholder test used to compile integration tests without running them",
   "accuracy: mark live model-behavior tests that may drift independently from connector correctness",
+  "hosted_defaults: blocking live checks of the hosted defaults; unavailable models must fail",
 ]
 asyncio_mode = "auto"

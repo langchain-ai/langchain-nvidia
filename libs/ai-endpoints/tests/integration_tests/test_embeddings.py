@@ -129,6 +129,17 @@ async def test_embed_query_truncate(
 ) -> None:
     embedding = NVIDIAEmbeddings(model=embedding_model, truncate=truncate, **mode)
     text = "nvidia " * 2048
+    if (
+        not mode
+        and embedding_model == "nvidia/nemotron-3.5-embed-1b"
+        and truncate == "START"
+    ):
+        with pytest.raises(Exception, match=r"\[400\].*'END' or 'NONE'"):
+            if func == "embed_query":
+                embedding.embed_query(text)
+            else:
+                await embedding.aembed_query(text)
+        return
     if func == "embed_query":
         output = embedding.embed_query(text)
     else:  # aembed_query
@@ -149,6 +160,17 @@ async def test_embed_documents_truncate(
     count = 10
     texts = ["nvidia " * 32] * count
     texts[len(texts) // 2] = "nvidia " * 10240
+    if (
+        not mode
+        and embedding_model == "nvidia/nemotron-3.5-embed-1b"
+        and truncate == "START"
+    ):
+        with pytest.raises(Exception, match=r"\[400\].*'END' or 'NONE'"):
+            if func == "embed_documents":
+                embedding.embed_documents(texts)
+            else:
+                await embedding.aembed_documents(texts)
+        return
     if func == "embed_documents":
         output = embedding.embed_documents(texts)
     else:  # aembed_documents

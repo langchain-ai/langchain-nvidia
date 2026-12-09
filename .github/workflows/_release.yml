@@ -74,6 +74,7 @@ jobs:
     needs:
       - build
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -136,10 +137,24 @@ jobs:
         run: make tests
         working-directory: ${{ inputs.working-directory }}
 
-      - name: Run integration tests
+      - name: Run connector integration tests
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-        run: make integration_tests
+        run: |
+          if [ "${{ inputs.working-directory }}" = "libs/ai-endpoints" ]; then
+            make integration_tests PYTEST_ARGS='-m "not accuracy" --timeout=180 --timeout-method=signal'
+          else
+            make integration_tests
+          fi
+        working-directory: ${{ inputs.working-directory }}
+
+      - name: Run model accuracy tests
+        if: inputs.working-directory == 'libs/ai-endpoints'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: make integration_tests PYTEST_ARGS='-m accuracy --timeout=180 --timeout-method=signal'
         working-directory: ${{ inputs.working-directory }}
 
       - name: Get minimum versions
