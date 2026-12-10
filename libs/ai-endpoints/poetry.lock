@@ -2158,7 +2158,7 @@ files = [
 
 [package.dependencies]
 packaging = ">=17.1"
-pytest = ">=8.2,<8.2.2 || >8.2.2"
+pytest = ">=8.2,!=8.2.2"
 
 [[package]]
 name = "pytest-socket"
@@ -2174,6 +2174,21 @@ files = [
 
 [package.dependencies]
 pytest = ">=6.2.5"
+
+[[package]]
+name = "pytest-timeout"
+version = "2.4.0"
+description = "pytest plugin to abort hanging tests"
+optional = false
+python-versions = ">=3.7"
+groups = ["test-integration"]
+files = [
+    {file = "pytest_timeout-2.4.0-py3-none-any.whl", hash = "sha256:c42667e5cdadb151aeb5b26d114aff6bdf5a907f176a007a30b940d3d865b5c2"},
+    {file = "pytest_timeout-2.4.0.tar.gz", hash = "sha256:7e68e90b01f9eff71332b25001f85c75495fc4e3a836701876183c4bcfd0540a"},
+]
+
+[package.dependencies]
+pytest = ">=7.0.0"
 
 [[package]]
 name = "pytest-watcher"
@@ -3274,4 +3289,4 @@ cffi = ["cffi (>=1.17,<2.0) ; platform_python_implementation != \"PyPy\" and pyt
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.10.0,<4.0.0"
-content-hash = "6d1b378b896f7432201529f46f4afd7951873110b71c54633e5bc4bedebbee9b"
+content-hash = "838035a2091a4bd2f29becdbae3f6001881098db405b7c17a6b343df10f9f753"

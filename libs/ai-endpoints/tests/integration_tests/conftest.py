@@ -78,6 +78,8 @@ def pytest_runtest_makereport(
     report = cast(Any, outcome).get_result()
     if call.when != "call" or not report.failed or call.excinfo is None:
         return
+    if item.get_closest_marker("hosted_defaults") is not None:
+        return
     if _is_hosted_eol_error(item.config, call.excinfo.value):
         report.outcome = "skipped"
         report.longrepr = (
