@@ -200,6 +200,10 @@ class NVIDIARerank(BaseDocumentCompressor):
             ```
         """
 
+        # Extract timeout from kwargs. This is a client transport option,
+        # not a model parameter.
+        timeout = kwargs.pop("timeout", None)
+
         super().__init__(**kwargs)
 
         # Handle backwards compatibility: if extra_headers is set but default_headers
@@ -230,6 +234,7 @@ class NVIDIARerank(BaseDocumentCompressor):
             infer_path="{base_url}/ranking",
             cls=self.__class__.__name__,
             verify_ssl=verify_ssl,
+            **({"timeout": timeout} if timeout is not None else {}),
             **(
                 {"usage_telemetry_enabled": self.usage_telemetry_enabled}
                 if self.usage_telemetry_enabled is not None

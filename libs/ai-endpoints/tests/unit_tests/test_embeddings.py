@@ -282,3 +282,15 @@ async def test_custom_embeddings_404_mentions_register_model_async(
 
 
 # todo: test max_batch_size (-50, 0, 1, 50)
+
+
+def test_timeout_behavior() -> None:
+    """Test timeout is passed to the client, not treated as a model parameter."""
+    embedder = NVIDIAEmbeddings(
+        base_url="http://localhost:8000/v1",
+        model="mock-model",
+        timeout=123,
+    )
+
+    assert embedder._client.timeout == 123
+    assert embedder._async_client.timeout == 123
