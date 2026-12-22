@@ -1,57 +1,79 @@
 # LangChain NVIDIA AI Endpoints
 
-The `langchain-nvidia-ai-endpoints` package contains LangChain integrations for chat models and embeddings powered by [NVIDIA AI Foundation Models](https://www.nvidia.com/en-us/ai-data-science/foundation-models/), and hosted on the [NVIDIA API Catalog](https://build.nvidia.com/).
+LangChain integrations for chat, embeddings, and reranking with NVIDIA models,
+including [Nemotron](https://www.nvidia.com/en-us/ai-data-science/foundation-models/nemotron/).
+Use the [NVIDIA API Catalog](https://build.nvidia.com/) for hosted inference or
+connect to your own NVIDIA NIM deployment.
 
-A strong starting point is [Nemotron](https://www.nvidia.com/en-us/ai-data-science/foundation-models/nemotron/), NVIDIA's open model family built for agentic AI. Nemotron models use a hybrid Mamba-Transformer mixture-of-experts architecture that delivers leading benchmark accuracy with high throughput and up to 1M token context windows. Model weights, training data, and implementation recipes are published openly under the NVIDIA Open Model License.
+<a id="get-started"></a>
+<a id="install-langchain-nvidia-ai-endpoints"></a>
 
-NVIDIA AI Foundation models are community- and NVIDIA-built models that are optimized to deliver the best performance on NVIDIA-accelerated infrastructure. 
-You can use the API to query live endpoints that are available on the NVIDIA API Catalog to get quick results from a DGX-hosted cloud compute environment. 
-or you can download models from NVIDIA's API catalog with NVIDIA NIM, which is included with the NVIDIA AI Enterprise license. 
-The ability to run models on-premises gives your enterprise ownership of your customizations and full control of your IP and AI application. 
+## Quickstart
 
-NIM microservices are packaged as container images on a per model/model family basis 
-and are distributed as NGC container images through the [NVIDIA NGC Catalog](https://catalog.ngc.nvidia.com/). 
-At their core, NIM microservices are containers that provide interactive APIs for running inference on an AI Model. 
+Use Python 3.10+ and package version 1.5.1 or newer for these examples.
 
-Use this documentation to learn how to install the `langchain-nvidia-ai-endpoints` package 
-and use it for some common functionality for text-generative and embedding models.
-
-
-## Get Started
-
-### Install langchain-nvidia-ai-endpoints
-
-To install the `langchain-nvidia-ai-endpoints` package, use the following code.
-
-```python
-%pip install -U --quiet langchain-nvidia-ai-endpoints
+```bash
+python -m pip install --upgrade "langchain-nvidia-ai-endpoints>=1.5.1"
 ```
 
+<a id="get-access-to-the-nvidia-api-catalog"></a>
 
-### Get Access to the NVIDIA API Catalog
+Create an API key at [build.nvidia.com](https://build.nvidia.com/) under your
+profile's **API Keys** page. Load it from your secret store or replace the
+placeholder below. Never commit a real key. Unset an inherited base URL so this
+example uses the hosted service, not a previous local deployment.
 
-To get access to the NVIDIA API Catalog, do the following:
+```bash
+unset NVIDIA_BASE_URL
+export NVIDIA_API_KEY="nvapi-..."
+```
 
-1. Create a free account on the [NVIDIA API Catalog](https://build.nvidia.com/) and log in.
-2. Click your profile icon, and then click **API Keys**. The **API Keys** page appears.
-3. Click **Generate API Key**. The **Generate API Key** window appears.
-4. Click **Generate Key**.  You should see **API Key Granted**, and your key appears.
-5. Copy and save the key as `NVIDIA_API_KEY`.
-6. To verify your key, use the following code.
+<a id="invoke-the-core-chat-interface"></a>
 
-    ```python
-    import getpass
-    import os
+```python
+from langchain_nvidia_ai_endpoints import ChatNVIDIA
 
-    if not os.environ.get("NVIDIA_API_KEY", "").startswith("nvapi-"):
-        nvidia_api_key = getpass.getpass("Enter your NVIDIA API key: ")
-        assert nvidia_api_key.startswith("nvapi-"), f"{nvidia_api_key[:5]}... is not a valid key"
-        os.environ["NVIDIA_API_KEY"] = nvidia_api_key
-    ```
+llm = ChatNVIDIA(model="nvidia/nemotron-3.5-lightning-30b-a3b")
+print(llm.invoke("Explain what a GPU does in one sentence.").content)
+```
 
-You can now use your key to access endpoints on the NVIDIA API Catalog.
+These examples select models explicitly rather than depending on the defaults
+in your installed package. Hosted access and model availability can change;
+use models available to your account. Developing from source? See the
+[checkout installation instructions](https://github.com/langchain-ai/langchain-nvidia/blob/main/libs/ai-endpoints/docs/adoption_guide.md).
 
-### Choose a deployment and check it before inference
+For [streaming, batch, and async](#use-stream-batch-and-async), continue below.
+Already running a NIM? Use the [self-hosted examples](#self-host-with-nvidia-nim-microservices).
+For complete tool-calling and retrieval recipes, see the
+[adoption guide](https://github.com/langchain-ai/langchain-nvidia/blob/main/libs/ai-endpoints/docs/adoption_guide.md). For the full integration documentation,
+see [ChatNVIDIA in the LangChain docs](https://docs.langchain.com/oss/python/integrations/chat/nvidia_ai_endpoints).
+
+## Embeddings and Reranking
+
+These are hosted examples and use the same `NVIDIA_API_KEY` as chat. Query and
+document vectors must come from the same embedding model.
+
+```python
+from langchain_core.documents import Document
+from langchain_nvidia_ai_endpoints import NVIDIAEmbeddings, NVIDIARerank
+
+embedder = NVIDIAEmbeddings(model="nvidia/nemotron-3.5-embed-1b")
+query_vector = embedder.embed_query("What accelerates parallel computation?")
+passage_vectors = embedder.embed_documents(["GPUs accelerate parallel computation."])
+print(len(query_vector), len(passage_vectors[0]))
+
+ranker = NVIDIARerank(model="nvidia/nemotron-3.5-rerank-1b", top_n=1)
+documents = [
+    Document(page_content="GPUs accelerate parallel computation."),
+    Document(page_content="A bicycle has two wheels."),
+]
+ranked = ranker.compress_documents(documents, "What accelerates parallel computation?")
+print(ranked[0].page_content)
+```
+
+<a id="choose-a-deployment-and-check-it-before-inference"></a>
+
+## Endpoint Configuration and Doctor
 
 Hosted NVIDIA API Catalog calls default to `https://integrate.api.nvidia.com/v1`
 and **require** `NVIDIA_API_KEY`. Set it in your environment (do not put it in
@@ -107,37 +129,24 @@ invented as compatible. An unavailable optional Manager lookup does not
 turn a working endpoint into a failed connectivity check. Do not put
 Manager tokens in command-line arguments or URLs.
 
-See [NIM compatibility and test coverage](docs/compatibility.md) for the
+See [NIM compatibility and test coverage](https://github.com/langchain-ai/langchain-nvidia/blob/main/libs/ai-endpoints/docs/compatibility.md) for the
 difference between model catalog metadata, deployment-specific validation,
 and offline connector regression tests.
 
 For hosted-versus-local setup, streaming/tools, embeddings retrieval and
 migration from generic OpenAI-compatible clients, see the
-[adoption guide](docs/adoption_guide.md), including its scoped hosted recipe
+[adoption guide](https://github.com/langchain-ai/langchain-nvidia/blob/main/libs/ai-endpoints/docs/adoption_guide.md), including its scoped hosted recipe
 smoke results. Capabilities and compatibility still require deployment-specific evidence.
 
 For the documented gaps in OCR, page-elements, table-structure, and offline
 ASR support (API shapes, proposed abstractions, and future validation cases),
-see the [non-text NIM modality guidance](docs/non_text_nim_modalities.md).
+see the [non-text NIM modality guidance](https://github.com/langchain-ai/langchain-nvidia/blob/main/libs/ai-endpoints/docs/non_text_nim_modalities.md).
 This is a maintainer proposal, not implemented modality support.
 
-Connector maintainers: the [reliability queue](docs/reliability_backlog.md)
+Connector maintainers: the [reliability queue](https://github.com/langchain-ai/langchain-nvidia/blob/main/libs/ai-endpoints/docs/reliability_backlog.md)
 groups open issues by root cause, evidence, owner role, and next release or
 backlog decision; pending fixes are not claimed as released.
 
-
-## Invoke the Core Chat Interface
-
-Use the following code to invoke the core chat interface.
-
-```python
-## Core LC Chat Interface
-from langchain_nvidia_ai_endpoints import ChatNVIDIA
-
-llm = ChatNVIDIA(model="nvidia/nemotron-3.5-lightning-30b-a3b")
-result = llm.invoke("Write a ballad about LangChain.")
-print(result.content)
-```
 
 You can also use `ChatNVIDIA()` without specifying a model. The hosted defaults
 are `nvidia/nemotron-3.5-lightning-30b-a3b` for chat,
@@ -504,23 +513,51 @@ docs = retriever.invoke("What is machine learning?")
 
 ## Self-host with NVIDIA NIM Microservices
 
-When you are ready to deploy your AI application, you can self-host models with NVIDIA NIM. 
-For more information, refer to [NVIDIA NIM Microservices](https://www.nvidia.com/en-us/ai-data-science/products/nim-microservices/).
+These examples connect to **already running** NIM services; the SDK does not
+start containers or provision GPUs. Choose an image and hardware supported by
+the model's [NIM documentation](https://docs.nvidia.com/nim/). A hosted model ID
+does not establish that a downloadable image is available.
 
-The following code connects to locally hosted NIM Microservices.
+For anonymous loopback services, unset `NVIDIA_API_KEY` and `NVIDIA_BASE_URL` in
+the shell running these examples. If a service requires authentication, load its
+deployment credential instead. Do not forward a hosted API key to an untrusted
+deployment. For separate credentials or remote HTTPS endpoints, follow the
+[deployment configuration guide](https://github.com/langchain-ai/langchain-nvidia/blob/main/libs/ai-endpoints/docs/adoption_guide.md#choose-a-deployment).
+
+The ports below represent three independent services. Check each service's
+`/v1/models` response for its actual served ID; for example, for anonymous local
+services:
+
+```bash
+unset NVIDIA_API_KEY NVIDIA_BASE_URL
+curl --fail http://localhost:8000/v1/models
+```
 
 ```python
+from langchain_core.documents import Document
 from langchain_nvidia_ai_endpoints import ChatNVIDIA, NVIDIAEmbeddings, NVIDIARerank
 
-# Connect to an chat NIM running at localhost:8000, and specify a model
-llm = ChatNVIDIA(base_url="http://localhost:8000/v1", model="nvidia/nemotron-3-super-120b-a12b")
+# Chat NIM on port 8000
+llm = ChatNVIDIA(base_url="http://localhost:8000/v1")
+print(llm.invoke("Explain what a GPU does in one sentence.").content)
 
-# Connect to an embedding NIM running at localhost:8080
+# Embedding NIM on port 8080
 embedder = NVIDIAEmbeddings(base_url="http://localhost:8080/v1")
+print(len(embedder.embed_query("What is a GPU?")))
 
-# Connect to a reranking NIM running at localhost:2016
+# Reranking NIM on port 2016
 ranker = NVIDIARerank(base_url="http://localhost:2016/v1")
+ranked = ranker.compress_documents(
+    [Document(page_content="GPUs accelerate parallel computation.")],
+    "What accelerates parallel computation?",
+)
+print(ranked[0].page_content)
 ```
+
+Without `model=`, each client discovers a model from its own deployment; it
+does not use the hosted default. If the deployment serves multiple models, pass
+`model="<served-model-id>"` explicitly. Use the deployment root or `/v1` as
+`base_url`, not a full `/chat/completions`, `/embeddings`, or `/ranking` URL.
 
 If your deployment exposes a direct inference URL instead of a `/v1/models`
 listing plus a standard inference path, register it as a model endpoint rather

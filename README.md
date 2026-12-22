@@ -9,6 +9,32 @@ This repository contains packages with NVIDIA integrations with LangChain:
 - [langchain-nvidia-openshell](./libs/openshell/) connects [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) sandboxes to LangChain Deep Agents.
 - [langchain-nvidia-switchyard](./libs/switchyard/) routes LangChain and Deep Agent model calls through NVIDIA Switchyard's `libsy` algorithms.
 
+## Quickstart
+
+For hosted chat, use Python 3.10+ and an API key from the
+[NVIDIA API Catalog](https://build.nvidia.com/). Load your key from your secret
+store or replace the placeholder below. Never commit a real API key.
+
+```bash
+python -m pip install --upgrade "langchain-nvidia-ai-endpoints>=1.5.1"
+unset NVIDIA_BASE_URL
+export NVIDIA_API_KEY="nvapi-..."
+```
+
+```python
+from langchain_nvidia_ai_endpoints import ChatNVIDIA
+
+llm = ChatNVIDIA(model="nvidia/nemotron-3.5-lightning-30b-a3b")
+print(llm.invoke("Explain what a GPU does in one sentence.").content)
+```
+
+The examples target version 1.5.1 or newer. The package README includes
+[embeddings and reranking](./libs/ai-endpoints/README.md#embeddings-and-reranking),
+[self-hosted NIM setup](./libs/ai-endpoints/README.md#self-host-with-nvidia-nim-microservices),
+and [streaming and async calls](./libs/ai-endpoints/README.md#use-stream-batch-and-async).
+For complete tool-calling and retrieval examples, see the
+[adoption guide](./libs/ai-endpoints/docs/adoption_guide.md).
+
 > [!TIP]
 > For developing, debugging, and deploying AI agents and LLM applications, see [LangSmith](https://docs.langchain.com/langsmith/home).
 > 
