@@ -436,3 +436,15 @@ async def test_nemotron_3_5_rerank_uses_hosted_endpoint(
     assert len(response) == 1
     assert request_url == endpoint
     assert request_payload["model"] == model
+
+
+def test_timeout_behavior() -> None:
+    """Test timeout is passed to the client, not treated as a model parameter."""
+    ranker = NVIDIARerank(
+        base_url="http://localhost:8000/v1",
+        model="mock-model",
+        timeout=123,
+    )
+
+    assert ranker._client.timeout == 123
+    assert ranker._async_client.timeout == 123

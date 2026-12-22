@@ -139,6 +139,10 @@ class NVIDIAEmbeddings(BaseModel, Embeddings):
         if dimensions is not None:
             init_kwargs["dimensions"] = dimensions
 
+        # Extract timeout from kwargs. This is a client transport option,
+        # not a model parameter.
+        timeout = kwargs.pop("timeout", None)
+
         init_kwargs.update(kwargs)
 
         super().__init__(**init_kwargs)
@@ -160,6 +164,7 @@ class NVIDIAEmbeddings(BaseModel, Embeddings):
             infer_path="{base_url}/embeddings",
             cls=self.__class__.__name__,
             verify_ssl=verify_ssl,
+            **({"timeout": timeout} if timeout is not None else {}),
             **(
                 {"usage_telemetry_enabled": self.usage_telemetry_enabled}
                 if self.usage_telemetry_enabled is not None
