@@ -10,14 +10,14 @@ on:
       python-versions:
         required: false
         type: string
-        default: '["3.10", "3.11", "3.12", "3.13"]'
+        default: '["3.11", "3.12", "3.13"]'
         description: "JSON array of Python versions to test"
 
 permissions:
   contents: read
 
 env:
-  POETRY_VERSION: "2.3.3"
+  POETRY_VERSION: ${{ inputs.working-directory == 'libs/langgraph' && '2.3.3' || '2.5.1' }}
 
 jobs:
   build:

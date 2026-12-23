@@ -1,6 +1,6 @@
 # Adopt `langchain-nvidia-ai-endpoints`
 
-This guide describes connector behavior, not a certification of any model or deployment. Start with the endpoint you actually control; hosted catalog access and a self-hosted NIM are different paths. Install `langchain-nvidia-ai-endpoints` into your Python 3.10+ environment (`python -m pip install langchain-nvidia-ai-endpoints`). For development against this checkout, run `python -m pip install -e .` from `libs/ai-endpoints` instead. Keep credentials in an approved secret store/environment, never in a URL, notebook, repository, pasted diagnostic, or command argument.
+This guide describes connector behavior, not a certification of any model or deployment. Start with the endpoint you actually control; hosted catalog access and a self-hosted NIM are different paths. Install `langchain-nvidia-ai-endpoints` into your Python 3.11+ environment (`python -m pip install langchain-nvidia-ai-endpoints`). For development against this checkout, run `python -m pip install -e .` from `libs/ai-endpoints` instead. Keep credentials in an approved secret store/environment, never in a URL, notebook, repository, pasted diagnostic, or command argument.
 
 ## Choose a deployment
 

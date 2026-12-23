@@ -14,14 +14,14 @@ on:
       python-versions:
         required: false
         type: string
-        default: '["3.10", "3.13"]'
+        default: '["3.11", "3.13"]'
         description: "JSON array of Python versions to lint (should be min and max supported versions)"
 
 permissions:
   contents: read
 
 env:
-  POETRY_VERSION: "2.3.3"
+  POETRY_VERSION: ${{ inputs.working-directory == 'libs/langgraph' && '2.3.3' || '2.5.1' }}
   WORKDIR: ${{ inputs.working-directory == '' && '.' || inputs.working-directory }}
 
   # This env var allows us to get inline annotations when ruff has complaints.
